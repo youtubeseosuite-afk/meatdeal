@@ -1,7 +1,8 @@
 // app/layout.tsx
-// NY FIL: Rodlayout for hele MeatDeal-appen.
+// OPDATERET: Importerer globals.css (Tailwind).
 
 import type { Metadata } from "next";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "MeatDeal – få tilbud fra lokale slagtere",
