@@ -1,0 +1,14 @@
+/* app/globals.css */
+/* NY FIL: Globale styles og Tailwind for MeatDeal. */
+
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #b91c1c;
+  --color-brand-dark: #991b1b;
+  --color-brand-light: #fef2f2;
+}
+
+body {
+  @apply bg-white text-gray-900 antialiased;
+}
