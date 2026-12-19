@@ -1,5 +1,5 @@
 // app/forespoergsel/page.tsx
-// OPDATERET: Henter produkter med kategori og enhed til den grupperede produktvælger.
+// OPDATERET: Kvitteringen linker til "Mine forespørgsler", hvor tilbuddene kommer.
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -37,9 +37,14 @@ export default async function ForespoergselSide({
             Vi fandt desværre ingen slagtere inden for din afstand. Prøv at øge radius eller vælge levering.
           </p>
         )}
-        <a href="/forespoergsel" className="mt-6 inline-block text-brand underline">
-          Opret en ny forespørgsel
-        </a>
+        <div className="mt-6 flex gap-4">
+          <a href="/mine" className="rounded-lg bg-brand px-4 py-2 font-semibold text-white">
+            Se mine forespørgsler
+          </a>
+          <a href="/forespoergsel" className="py-2 text-brand underline">
+            Opret en ny
+          </a>
+        </div>
       </main>
     );
   }
