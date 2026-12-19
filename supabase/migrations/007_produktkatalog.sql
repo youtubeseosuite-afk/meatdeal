@@ -1,16 +1,86 @@
 -- supabase/migrations/007_produktkatalog.sql
--- NY FIL: Udvider produkterne til 66 slags fersk kød i 7 kategorier, og varelinjer kan nu være kg eller stk.
--- Køres i Supabase > SQL Editor efter 006_produkter.sql.
+-- OPDATERET: Selvstændig fil – opretter products og request_items, hvis 006 ikke er kørt, og fylder 66 produkter i 7 kategorier.
+-- Køres i Supabase > SQL Editor. Kan køres flere gange.
 -- Slå et produkt fra med: update products set active = false where slug = '...';
 
--- Kategori pr. produkt
-alter table products add column if not exists category text not null default 'Andet';
+-- =========================================================
+-- Produkter
+-- =========================================================
+create table if not exists products (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique,
+  name        text not null,
+  category    text not null default 'Andet',
+  unit        text not null default 'kg',
+  sort_order  integer not null default 0,
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
+);
 
--- Varelinjer: kg eller stk
-alter table request_items rename column quantity_kg to quantity;
+alter table products add column if not exists category text not null default 'Andet';
+alter table products enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'products' and policyname = 'Produkter er offentlige') then
+    create policy "Produkter er offentlige" on products for select to anon, authenticated using (true);
+  end if;
+end $$;
+
+-- =========================================================
+-- Varelinjer på en forespørgsel (kg eller stk)
+-- =========================================================
+create table if not exists request_items (
+  request_id  uuid not null references requests(id) on delete cascade,
+  product_id  uuid not null references products(id),
+  quantity    numeric(6,1) not null,
+  primary key (request_id, product_id)
+);
+
+-- Hvis 006 var kørt: omdøb quantity_kg til quantity
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_name = 'request_items' and column_name = 'quantity_kg'
+  ) then
+    alter table request_items rename column quantity_kg to quantity;
+  end if;
+end $$;
+
 alter table request_items drop constraint if exists request_items_quantity_kg_check;
+alter table request_items drop constraint if exists request_items_quantity_check;
 alter table request_items add constraint request_items_quantity_check check (quantity > 0 and quantity <= 100);
 
+create index if not exists request_items_product_idx on request_items (product_id);
+alter table request_items enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'request_items' and policyname = 'Kunde og modtagende slagtere kan læse varelinjer') then
+    create policy "Kunde og modtagende slagtere kan læse varelinjer"
+      on request_items for select to authenticated
+      using (owns_request(request_id) or is_recipient(request_id) or is_admin());
+  end if;
+
+  if not exists (select 1 from pg_policies where tablename = 'request_items' and policyname = 'Kunde kan tilføje varelinjer til egen åben forespørgsel') then
+    create policy "Kunde kan tilføje varelinjer til egen åben forespørgsel"
+      on request_items for insert to authenticated
+      with check (
+        exists (
+          select 1 from requests r
+          where r.id = request_items.request_id
+            and r.customer_id = auth.uid()
+            and r.status = 'aaben'
+        )
+      );
+  end if;
+end $$;
+
+-- Kunden vælger ikke længere type
+alter table requests alter column request_type drop not null;
+
+-- =========================================================
 -- Produktkatalog (opdaterer de 4 eksisterende og tilføjer resten)
 insert into products (slug, name, category, unit, sort_order, active) values
   ('hakket-oksekoed-4-7', 'Hakket oksekød 4-7 %', 'Hakket', 'kg', 1, true),
