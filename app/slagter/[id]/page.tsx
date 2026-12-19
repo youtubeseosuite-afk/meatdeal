@@ -1,5 +1,5 @@
 // app/slagter/[id]/page.tsx
-// NY FIL: Én forespørgsel set fra slagteren – varelinjer og formular til tilbud.
+// OPDATERET: Markerer også svar på eget tilbud (valgt/afvist) som set.
 
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -68,6 +68,8 @@ export default async function SlagterForespoergsel({
       .eq("request_id", id)
       .eq("butcher_id", modtager.butcher_id);
   }
+
+  await supabase.rpc("mark_offer_seen", { p_request_id: id });
 
   const varer = (linjer ?? [])
     .map((l) => ({ quantity: l.quantity, p: Array.isArray(l.products) ? l.products[0] : l.products }))
