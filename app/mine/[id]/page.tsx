@@ -1,5 +1,5 @@
 // app/mine/[id]/page.tsx
-// NY FIL: Kunden ser sine varer og sammenligner tilbud fra slagterne – og vælger ét.
+// OPDATERET: Markerer tilbuddene som set, når kunden åbner siden (nulstiller tælleren).
 
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -46,6 +46,8 @@ export default async function MinForespoergsel({
       .order("price_total"),
   ]);
   if (!r) notFound();
+
+  await supabase.from("requests").update({ offers_seen_at: new Date().toISOString() }).eq("id", id).eq("customer_id", user.id);
 
   const varer = (linjer ?? [])
     .map((l) => ({ quantity: l.quantity, p: Array.isArray(l.products) ? l.products[0] : l.products }))

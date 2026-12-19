@@ -1,7 +1,8 @@
 // app/layout.tsx
-// OPDATERET: Importerer globals.css (Tailwind).
+// OPDATERET: Viser Topbar (logo, links og tællere for nye ting) på alle sider.
 
 import type { Metadata } from "next";
+import Topbar from "@/components/Topbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="da">
-      <body>{children}</body>
+      <body>
+        <Topbar />
+        {children}
+      </body>
     </html>
   );
 }
