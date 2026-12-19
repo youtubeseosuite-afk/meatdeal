@@ -1,5 +1,5 @@
 // app/forespoergsel/actions.ts
-// OPDATERET: Forespørgslen bygges nu af faste produkter + kg. Overskrift laves automatisk.
+// OPDATERET: Varelinjer i kg eller stk (kolonnen hedder nu quantity). Overskrift laves automatisk.
 
 "use server";
 
@@ -24,8 +24,8 @@ function fejl(besked: string): never {
   redirect(`/forespoergsel?fejl=${encodeURIComponent(besked)}`);
 }
 
-function kgTekst(kg: number) {
-  return `${kg.toLocaleString("da-DK")} kg`;
+function antalTekst(antal: number, unit: string) {
+  return `${antal.toLocaleString("da-DK")} ${unit}`;
 }
 
 export async function opretForespoergsel(form: FormData) {
@@ -46,15 +46,15 @@ export async function opretForespoergsel(form: FormData) {
   // Varelinjer
   const { data: produkter } = await supabase
     .from("products")
-    .select("id, name")
+    .select("id, name, unit")
     .eq("active", true)
     .order("sort_order");
 
   const linjer = (produkter ?? [])
-    .map((p) => ({ ...p, kg: tal(form, `kg_${p.id}`) ?? 0 }))
-    .filter((p) => p.kg > 0 && p.kg <= 100);
+    .map((p) => ({ ...p, antal: tal(form, `antal_${p.id}`) ?? 0 }))
+    .filter((p) => p.antal > 0 && p.antal <= 100 && (p.unit !== "stk" || Number.isInteger(p.antal)));
 
-  if (linjer.length === 0) fejl("Vælg mindst ét produkt og antal kg");
+  if (linjer.length === 0) fejl("Vælg mindst ét produkt og antal");
   if (!FULFILMENT.includes(fulfilment as (typeof FULFILMENT)[number])) fejl("Vælg levering eller afhentning");
   if (!neededDate) fejl("Vælg en dato");
   if (new Date(neededDate) < new Date(new Date().toDateString())) fejl("Datoen ligger i fortiden");
@@ -69,7 +69,7 @@ export async function opretForespoergsel(form: FormData) {
 
   if (!post) fejl("Vi dækker ikke det postnummer endnu – vi starter i Trekantområdet");
 
-  const title = linjer.map((l) => `${l.name} ${kgTekst(l.kg)}`).join(", ");
+  const title = linjer.map((l) => `${l.name} ${antalTekst(l.antal, l.unit)}`).join(", ");
 
   const { data: request, error } = await supabase
     .from("requests")
@@ -91,7 +91,7 @@ export async function opretForespoergsel(form: FormData) {
   if (error || !request) fejl("Forespørgslen kunne ikke gemmes. Prøv igen.");
 
   const { error: itemsError } = await supabase.from("request_items").insert(
-    linjer.map((l) => ({ request_id: request.id, product_id: l.id, quantity_kg: l.kg }))
+    linjer.map((l) => ({ request_id: request.id, product_id: l.id, quantity: l.antal }))
   );
 
   if (itemsError) {
