@@ -1,5 +1,5 @@
 // app/slagter/page.tsx
-// NY FIL: Slagterens oversigt over modtagne forespørgsler.
+// OPDATERET: Viser besked, mens butikken afventer godkendelse.
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -41,7 +41,18 @@ export default async function SlagterSide() {
     );
   }
 
-  const ids = butikker.map((b) => b.id);
+  if (butikker.every((b) => b.status === "afventer")) {
+    return (
+      <main className="mx-auto max-w-2xl p-6">
+        <h1 className="text-2xl font-bold">Tak – din butik afventer godkendelse</h1>
+        <p className="mt-3 text-gray-600">
+          Vi kigger på din tilmelding og godkender den hurtigst muligt. Derefter begynder du at modtage forespørgsler.
+        </p>
+      </main>
+    );
+  }
+
+  const ids = butikker.filter((b) => b.status === "godkendt" || b.status === "pauset").map((b) => b.id);
 
   const [{ data: modtaget }, { data: tilbud }] = await Promise.all([
     supabase
