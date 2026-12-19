@@ -1,5 +1,5 @@
 // app/auth/opret/page.tsx
-// NY FIL: Side til at oprette en ny bruger.
+// OPDATERET: Kan vise en besked (f.eks. når kunden skal oprette sig for at vælge et tilbud).
 
 import Link from "next/link";
 import { opretBruger } from "../actions";
@@ -9,14 +9,15 @@ const felt = "mt-1 w-full rounded-md border border-gray-300 p-2";
 export default async function OpretSide({
   searchParams,
 }: {
-  searchParams: Promise<{ fejl?: string; next?: string }>;
+  searchParams: Promise<{ fejl?: string; besked?: string; next?: string }>;
 }) {
-  const { fejl, next = "/" } = await searchParams;
+  const { fejl, besked, next = "/" } = await searchParams;
 
   return (
     <main className="mx-auto max-w-sm p-6">
       <h1 className="text-2xl font-bold">Opret bruger</h1>
 
+      {besked && <p className="mt-4 rounded-md bg-green-100 p-3 text-green-800">{besked}</p>}
       {fejl && <p className="mt-4 rounded-md bg-red-100 p-3 text-red-800">{fejl}</p>}
 
       <form action={opretBruger} className="mt-6 space-y-4">

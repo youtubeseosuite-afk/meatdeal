@@ -1,53 +1,33 @@
 // app/forespoergsel/page.tsx
-// OPDATERET: Kvitteringen linker til "Mine forespørgsler", hvor tilbuddene kommer.
+// OPDATERET: Kræver ikke login. Viser links til kundens tidligere forespørgsler fra samme browser.
 
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { opretForespoergsel } from "./actions";
 import LeveringFelt from "./LeveringFelt";
 import ProduktVaelger from "./ProduktVaelger";
+import { hentMineLinks } from "@/lib/mine-links";
 
 const felt = "mt-1 w-full rounded-md border border-gray-300 p-2";
 
 export default async function ForespoergselSide({
   searchParams,
 }: {
-  searchParams: Promise<{ fejl?: string; sendt?: string }>;
+  searchParams: Promise<{ fejl?: string }>;
 }) {
-  const { fejl, sendt } = await searchParams;
+  const { fejl } = await searchParams;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/login?next=/forespoergsel");
 
-  if (sendt !== undefined) {
-    const antal = Number(sendt);
-    return (
-      <main className="mx-auto max-w-xl p-6">
-        <h1 className="text-2xl font-bold">Din forespørgsel er sendt</h1>
-        {antal > 0 ? (
-          <p className="mt-3">
-            Den er sendt til <strong>{antal}</strong> {antal === 1 ? "slagter" : "slagtere"}. Du får besked,
-            når tilbuddene kommer – normalt inden for 24 timer.
-          </p>
-        ) : (
-          <p className="mt-3">
-            Vi fandt desværre ingen slagtere inden for din afstand. Prøv at øge radius eller vælge levering.
-          </p>
-        )}
-        <div className="mt-6 flex gap-4">
-          <a href="/mine" className="rounded-lg bg-brand px-4 py-2 font-semibold text-white">
-            Se mine forespørgsler
-          </a>
-          <a href="/forespoergsel" className="py-2 text-brand underline">
-            Opret en ny
-          </a>
-        </div>
-      </main>
-    );
-  }
+  const tokens = await hentMineLinks();
+  const tidligere = (
+    await Promise.all(
+      tokens.slice(0, 5).map(async (t) => {
+        const { data } = await supabase.rpc("get_request_public", { p_token: t });
+        return data ? { token: t, title: data.title as string, antal: (data.offers as unknown[]).length } : null;
+      })
+    )
+  ).filter((x): x is { token: string; title: string; antal: number } => x !== null);
 
   const { data: produkter } = await supabase
     .from("products")
@@ -61,6 +41,22 @@ export default async function ForespoergselSide({
     <main className="mx-auto max-w-xl p-6">
       <h1 className="text-2xl font-bold">Få tilbud fra lokale slagtere</h1>
       <p className="mt-2 text-gray-600">Vælg hvad du skal bruge, så får du op til 5 tilbud at vælge imellem.</p>
+
+      {tidligere.length > 0 && (
+        <div className="mt-4 rounded-lg border border-gray-300 p-3">
+          <p className="text-sm font-medium">Dine forespørgsler</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {tidligere.map((t) => (
+              <li key={t.token}>
+                <Link href={`/f/${t.token}`} className="text-brand underline">
+                  {t.title}
+                </Link>{" "}
+                <span className="text-gray-500">({t.antal} tilbud)</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {fejl && <p className="mt-4 rounded-md bg-red-100 p-3 text-brand-dark">{fejl}</p>}
 
