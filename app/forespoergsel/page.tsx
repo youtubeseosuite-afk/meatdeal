@@ -1,5 +1,5 @@
 // app/forespoergsel/page.tsx
-// OPDATERET: Kortere formular – kunden vælger produkter og kg, dato, postnummer og levering/afhentning.
+// OPDATERET: Henter produkter med kategori og enhed til den grupperede produktvælger.
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -46,7 +46,7 @@ export default async function ForespoergselSide({
 
   const { data: produkter } = await supabase
     .from("products")
-    .select("id, name")
+    .select("id, name, category, unit")
     .eq("active", true)
     .order("sort_order");
 
